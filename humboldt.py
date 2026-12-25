@@ -84,8 +84,17 @@ u_obs.interpolate(lambda x: np.vstack((sample("vx", x), sample("vy", x))))
 # TODO 1: Dirichlet condition u = u_obs on the boundary with label OTHER.
 # Hint: fem.locate_dofs_topological and fem.dirichletbc.
 # ----------------------------------------------------------------------
-fdim = mesh.topology.dim - 1
-bcs = []
+fdim = mesh.topology.dim - 1 #mesh is two dimensional so boundary is 1D
+
+#locating boundary facets with label other which is 2
+boundary_facets=boundaries.indices[boundaries.values == OTHER]
+
+#finding degrees of freedom of velocity in the facets
+boundary_degrees=fem.locate_dofs_topological(V,fdim,boundary_facets)
+
+#setting measured velocity on boundary
+bc=fem.dirichletbc(u_obs, boundary_degrees)
+bcs = [bc]
 
 # ----------------------------------------------------------------------
 # Tools for the weak form
@@ -109,6 +118,23 @@ uh = fem.Function(V)                     # the computed velocity
 #                   petsc_options={"ksp_type": "preonly", "pc_type": "lu"}).solve()
 # ----------------------------------------------------------------------
 
+#strain rate tensors
+eps_u=ufl.sym(ufl.grad(u)) #by doing gradient of velocity vector we get matrix, and take its symmetric part
+eps_v=ufl.sym(ufl.grad(v)) #same for test function
+
+#bilinear form
+a=(2.0*eta_0*H*ufl.inner(eps_u, eps_v)+ufl.div(u)*ufl.div(v)+ beta * ufl.dot(u, v)) * dx
+
+#calving front pressure
+pressure = 0.5 * rho_i_g * H**2 - 0.5 * rho_w_g * depth**2
+
+#linear form
+L=(-rho_i_g * H * ufl.dot(ufl.grad(s), v) * dx+ pressure * ufl.dot(normal, v) * ds(FRONT))
+
+#linear system solving
+problem=LinearProblem(a, L, bcs=bcs, u=uh, petsc_options_prefix="ssa_", petsc_options={"ksp_type": "preonly", "pc_type": "lu"})
+
+problem.solve()
 
 # ----------------------------------------------------------------------
 # TODO 3 (Task 7): Picard iteration for Glen's flow law.
@@ -151,3 +177,4 @@ for ax in axes.ravel():
     ax.set_ylabel("y [km]")
 fig.tight_layout()
 plt.show()
+fig.savefig("task6_results.png", dpi=300, bbox_inches="tight")

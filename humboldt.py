@@ -143,6 +143,44 @@ problem.solve()
 # is below change_tol (or maxiter iterations). Print the relative change.
 # ----------------------------------------------------------------------
 
+u_k = fem.Function(V)
+u_k.x.array[:] = u_obs.x.array  # start from u^0 = u_obs
+
+#strain rate of the previous iterate u_k
+eps_uk = ufl.sym(ufl.grad(u_k))
+eps_xx = eps_uk[0, 0]
+eps_yy = eps_uk[1, 1]
+eps_xy = eps_uk[0, 1]
+
+#effective strain rate squared & glen's flow law viscosity
+eps_e2 = eps_xx**2 + eps_yy**2 + eps_xx * eps_yy + eps_xy**2
+eta = 0.5 * A_ice**(-1.0 / n_glen) * (eps_e2 + reg)**((1.0 - n_glen) / (2.0 * n_glen))
+
+#bilinear form with nonlinear viscosity evaluated at u_k
+eps_u = ufl.sym(ufl.grad(u))
+eps_v = ufl.sym(ufl.grad(v))
+a = (2.0 * eta * H * (ufl.inner(eps_u, eps_v) + ufl.div(u) * ufl.div(v)) + beta * ufl.dot(u, v)) * dx
+
+problem_picard = LinearProblem(
+    a, L, bcs=bcs, u=uh,
+    petsc_options_prefix="ssa_picard_",
+    petsc_options={"ksp_type": "preonly", "pc_type": "lu"},
+)
+
+rel_changes = []
+for k in range(maxiter):
+    problem_picard.solve()
+    diff_norm = np.linalg.norm(uh.x.array - u_k.x.array)
+    u_norm = np.linalg.norm(uh.x.array)
+    rel_change = diff_norm / u_norm
+    rel_changes.append(rel_change)
+
+    print (f"Iter {k + 1:2d}: rel_change = {rel_change:.3e}")
+
+    u_k.x.array[:] = uh.x.array
+    if rel_change < change_tol:
+        print (f"Converged in {k + 1} iterations.")
+        break
 
 # ----------------------------------------------------------------------
 # Compare with the measurements. For P1 the unknowns are the values in the mesh nodes.

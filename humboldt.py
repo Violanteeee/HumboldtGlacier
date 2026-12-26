@@ -123,7 +123,7 @@ eps_u=ufl.sym(ufl.grad(u)) #by doing gradient of velocity vector we get matrix, 
 eps_v=ufl.sym(ufl.grad(v)) #same for test function
 
 #bilinear form
-a=(2.0*eta_0*H*ufl.inner(eps_u, eps_v)+ufl.div(u)*ufl.div(v)+ beta * ufl.dot(u, v)) * dx
+a = (2.0 * eta_0 * H * (ufl.inner(eps_u, eps_v) + ufl.div(u) * ufl.div(v)) + beta * ufl.dot(u, v)) * dx
 
 #calving front pressure
 pressure = 0.5 * rho_i_g * H**2 - 0.5 * rho_w_g * depth**2
@@ -176,5 +176,5 @@ for ax in axes.ravel():
     ax.set_xlabel("x [km]")
     ax.set_ylabel("y [km]")
 fig.tight_layout()
-plt.show()
 fig.savefig("task6_results.png", dpi=300, bbox_inches="tight")
+plt.show()

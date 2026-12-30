@@ -212,35 +212,81 @@ plt.show()
 
 # ----------------------------------------------------------------------
 # Compare with the measurements. For P1 the unknowns are the values in the mesh nodes.
+#task 8
+
 # ----------------------------------------------------------------------
+# Task 8: Compare Task 6 and Task 7 with the measurements
+# ----------------------------------------------------------------------
+
 xy = V.tabulate_dof_coordinates()[:, :2]
 triangles = np.asarray(V.dofmap.list).reshape(-1, 3)
-triangulation = Triangulation(xy[:, 0] / 1000, xy[:, 1] / 1000, triangles)   # km
-U = uh.x.array.reshape(-1, 2)
+triangulation = Triangulation(
+    xy[:, 0] / 1000,
+    xy[:, 1] / 1000,
+    triangles
+)
+#get all the velocity fields from task 6 and 7 and the observed one
+U6 = uh_task6.reshape(-1, 2)
+U7 = uh.x.array.reshape(-1, 2)
 U_obs = u_obs.x.array.reshape(-1, 2)
-speed = np.sqrt(U[:, 0] ** 2 + U[:, 1] ** 2)
-speed_obs = np.sqrt(U_obs[:, 0] ** 2 + U_obs[:, 1] ** 2)
-print(f"Largest speed: computed {speed.max():.0f} m/yr, measured {speed_obs.max():.0f} m/yr")
-print(f"Relative difference between computed and measured velocity: "
-      f"{np.linalg.norm(U - U_obs) / np.linalg.norm(U_obs):.2f}")
 
+#speed magnitude calculation and difference with observed speed
+speed6 = np.sqrt(U6[:, 0]**2 + U6[:, 1]**2)
+speed7 = np.sqrt(U7[:, 0]**2 + U7[:, 1]**2)
+speed_obs = np.sqrt(U_obs[:, 0]**2 + U_obs[:, 1]**2)
+diff6 = speed6 - speed_obs
+diff7 = speed7 - speed_obs
+#velocity error magnitudes
+error6 = np.linalg.norm(U6 - U_obs, axis=1)
+error7 = np.linalg.norm(U7 - U_obs, axis=1)
+#relative difference calculation
+rel_diff6 = np.linalg.norm(U6 - U_obs) / np.linalg.norm(U_obs)
+rel_diff7 = np.linalg.norm(U7 - U_obs) / np.linalg.norm(U_obs)
+
+#stats
+print("\nTask 6: Constant viscosity")
+print(f"Largest speed: computed {speed6.max():.0f} m/yr, measured {speed_obs.max():.0f} m/yr")
+print(f"Median speed: computed {np.median(speed6):.2f} m/yr, measured {np.median(speed_obs):.2f} m/yr")
+print(f"Median velocity error: {np.median(error6):.2f} m/yr")
+print(f"Relative velocity difference: {rel_diff6:.4f}")
+
+print("\nTask 7: Glen's flow law")
+print(f"Largest speed: computed {speed7.max():.0f} m/yr, measured {speed_obs.max():.0f} m/yr")
+print(f"Median speed: computed {np.median(speed7):.2f} m/yr, measured {np.median(speed_obs):.2f} m/yr")
+print(f"Median velocity error: {np.median(error7):.2f} m/yr")
+print(f"Relative velocity difference: {rel_diff7:.4f}")
+
+#plot
 fig, axes = plt.subplots(2, 2, figsize=(15, 12))
-axes[0, 0].triplot(triangulation, color="0.3", linewidth=0.3)
-axes[0, 0].set_title(f"The mesh: {len(triangles)} triangles, {len(xy)} nodes")
+
+#speed difference with task 6 results (top left)
+image = axes[0, 0].tripcolor(triangulation, diff6, shading="gouraud", cmap="RdBu_r", vmin=-100, vmax=100)
+fig.colorbar(image, ax=axes[0, 0], shrink=0.8, extend="both")
+axes[0, 0].set_title("Task 6: Computed minus measured speed [m/yr]")
+
+#task 7 speed (top right)
 top = np.percentile(speed_obs, 99.5)
-for ax, values, title in ((axes[0, 1], speed, "Computed speed [m/yr]"),
-                          (axes[1, 0], speed_obs, "Measured speed [m/yr]")):
-    image = ax.tripcolor(triangulation, values, shading="gouraud", cmap="viridis", vmin=0, vmax=top)
-    fig.colorbar(image, ax=ax, shrink=0.8, extend="max")
-    ax.set_title(title)
-image = axes[1, 1].tripcolor(triangulation, speed - speed_obs, shading="gouraud",
-                             cmap="RdBu_r", vmin=-100, vmax=100)
+
+image = axes[0, 1].tripcolor(triangulation, speed7, shading="gouraud", cmap="viridis", vmin=0, vmax=top)
+fig.colorbar(image, ax=axes[0, 1], shrink=0.8, extend="max")
+axes[0, 1].set_title("Task 7: Computed speed [m/yr]")
+
+#measured speed (bottom left)
+image = axes[1, 0].tripcolor(triangulation, speed_obs, shading="gouraud", cmap="viridis", vmin=0, vmax=top)
+fig.colorbar(image, ax=axes[1, 0], shrink=0.8, extend="max")
+axes[1, 0].set_title("Measured speed [m/yr]")
+
+#speed difference with task 7 (bottom right)
+image = axes[1, 1].tripcolor(triangulation, diff7, shading="gouraud", cmap="RdBu_r", vmin=-100, vmax=100)
 fig.colorbar(image, ax=axes[1, 1], shrink=0.8, extend="both")
-axes[1, 1].set_title("Computed minus measured speed [m/yr]")
+axes[1, 1].set_title("Task 7: Computed minus measured speed [m/yr]")
+
 for ax in axes.ravel():
     ax.set_aspect("equal")
     ax.set_xlabel("x [km]")
     ax.set_ylabel("y [km]")
+
 fig.tight_layout()
-fig.savefig("task7_results.png", dpi=300, bbox_inches="tight")
+fig.savefig("task8_results.png", dpi=300, bbox_inches="tight")
 plt.show()
+

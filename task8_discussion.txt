@@ -1,0 +1,18 @@
+TASK 8:
+"Where does the model do well and where not? Suggest reasons. Remember how the friction coefficient was obtained."
+
+-Task 7 results as predicted performs better than task 6 results (we use Glen's flow law)
+
+-From the bottom right panel (comparison of velocities) we have a smaller difference (close to zero) in most of the internal part of the glacier so the model is performing well in most of the domain.
+
+Median speed comparison: - Measured: 74.58 m/yr
+			 - Task 7: 75.81 m/yr
+
+We have the biggest difference near the calving front in the north part of the domain, in some regions the model is overestimating or underestimating the measured speed.
+
+Task 7 results is overestimating the maximum speed (while task 6 underestimates it)
+	- Measured: 725 m/yr
+	- Task 6: 545 m/yr
+	- Task 7: 790 m/yr
+
+The friction coefficient Beta is estimated by fitting SSA model to measured surface velocities, so the field is not an independent direct measurement 

@@ -136,6 +136,8 @@ problem=LinearProblem(a, L, bcs=bcs, u=uh, petsc_options_prefix="ssa_", petsc_op
 
 problem.solve()
 
+uh_task6 = uh.x.array.copy() #saving task 6 results before overriding with task 7 (we need it for task 8)
+
 # ----------------------------------------------------------------------
 # TODO 3 (Task 7): Picard iteration for Glen's flow law.
 # Start from the measured velocity, evaluate the viscosity at the previous
@@ -180,7 +182,33 @@ for k in range(maxiter):
     u_k.x.array[:] = uh.x.array
     if rel_change < change_tol:
         print (f"Converged in {k + 1} iterations.")
+        print(f"Final relative change: {rel_change:.6e}")
         break
+
+#plotting picard iteration convergence 
+
+plt.figure(figsize=(7, 5))
+
+plt.semilogy(
+    range(1, len(rel_changes) + 1),
+    rel_changes,
+    marker="o"
+)
+
+plt.axhline(
+    change_tol,
+    linestyle="--",
+    label="Tolerance = 1e-5"
+)
+
+plt.xlabel("Iteration")
+plt.ylabel("Relative change")
+plt.title("Picard iteration convergence")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.savefig("task7_convergence.png", dpi=300)
+plt.show()
 
 # ----------------------------------------------------------------------
 # Compare with the measurements. For P1 the unknowns are the values in the mesh nodes.
@@ -214,5 +242,5 @@ for ax in axes.ravel():
     ax.set_xlabel("x [km]")
     ax.set_ylabel("y [km]")
 fig.tight_layout()
-fig.savefig("task6_results.png", dpi=300, bbox_inches="tight")
+fig.savefig("task7_results.png", dpi=300, bbox_inches="tight")
 plt.show()
